@@ -109,7 +109,12 @@ impl<'a> Font<'a> {
         }
         let gpos: Option<Gpos> = fontref.gpos().ok().map(|t| t.to_owned_table());
         let name: Option<Name> = fontref.name().ok().map(|t| t.to_owned_table());
-        let post = fontref.post()?.to_owned_table();
+        let mut post: Post = fontref.post()?.to_owned_table();
+        // A version 2.0 table whose names are all standard has an empty string
+        // block, which loads as `None`; write-fonts requires it to be present.
+        if post.version == Version16Dot16::VERSION_2_0 && post.string_data.is_none() {
+            post.string_data = Some(Vec::new());
+        }
         let head = fontref.head()?.to_owned_table();
         let hmtx = fontref
             .table_data(Tag::new(b"hmtx"))
